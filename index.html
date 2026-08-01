@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Greenhouse Tycoon — tanam, kumpulkan, upgrade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:#e8f5e9; --panel:#fffdf8; --border:#e0c9a8;
+    --wood:#d49a6a; --wood-d:#a67045; --wood-dd:#8d5524;
+    --green:#7cb342; --green-d:#558b2f; --green-dd:#33691e;
+    --water:#4fc3f7; --water-d:#039be5;
+    --sun:#fff176; --sun-d:#fbc02d; --sun-dd:#f9a825;
+    --coin:#ffd54f; --coin-d:#ffb300;
+    --gem:#81d4fa; --gem-d:#4fc3f7;
+    --ink:#4e342e; --muted:rgba(78,52,46,.55);
+    --red:#e57373; --red-d:#c62828;
+    --purple:#ba68c8; --purple-d:#8e24aa;
+    --pink:#f48fb1; --pink-d:#ec407a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100dvh;font-family:Quicksand,system-ui,sans-serif;color:var(--ink);
+    background:linear-gradient(180deg,#c8e6c9 0%,#e8f5e9 40%,var(--bg) 100%);
+    overflow-x:hidden;touch-action:manipulation}
+  .pixel{font-family:VT323,monospace}
+  .wrap{max-width:540px;margin:0 auto;padding:.7rem 0 6rem}
+
+  /* top bar */
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;padding:0 .5rem}
+  .sign{display:flex;align-items:center;gap:.4rem;background:linear-gradient(180deg,var(--wood),var(--wood-d));
+    border:3px solid var(--wood-dd);border-radius:12px;padding:.25rem .9rem;
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.2),0 4px 0 var(--wood-dd),0 8px 16px rgba(0,0,0,.15)}
+  .sign::before,.sign::after{content:"🌿";font-size:1.1rem}
+  .sign h1{font-family:VT323;font-size:1.7rem;color:#fff;text-shadow:0 2px 0 var(--wood-dd),0 3px 2px rgba(0,0,0,.2)}
+  .resources{display:flex;gap:.5rem}
+  .res{display:flex;align-items:center;gap:.3rem;background:#fff;border:2px solid var(--border);border-radius:12px;padding:.35rem .6rem;box-shadow:0 3px 0 var(--border)}
+  .res.ic{font-size:1.2rem}.res.v{font-weight:700;font-size:.95rem}.res.l{font-size:.6rem;color:var(--muted);text-transform:uppercase}
+
+  /* tabs */
+  .tabs{display:flex;gap:.35rem;margin-bottom:.5rem;overflow-x:auto;padding-bottom:.2rem}
+  .tab{flex:0 0 auto;border:none;cursor:pointer;font:inherit;font-weight:700;border-radius:10px;padding:.35rem .7rem;
+    background:#fff;border:2px solid var(--border);color:var(--muted);font-size:.75rem;position:relative}
+  .tab.active{background:var(--wood);border-color:var(--wood-d);color:#fff;box-shadow:0 2px 0 var(--wood-d)}
+  .tab .dot{position:absolute;top:-3px;right:-3px;width:7px;height:7px;border-radius:50%;background:var(--red);border:1px solid #fff}
+
+  /* greenhouse shelf area */
+  .gh-card{background:var(--panel);border:3px solid var(--border);border-radius:20px;box-shadow:0 6px 0 var(--border),0 14px 28px rgba(141,85,36,.12);overflow:hidden;margin-bottom:.6rem}
+  .gh-stage{position:relative;height:220px;background:linear-gradient(180deg,rgba(255,255,255,.25),transparent 40%),linear-gradient(180deg,#b3e5fc 0%,#e1f5fe 55%,#c8e6c9 100%);border-bottom:3px solid var(--border)}
+  .window{position:absolute;inset:8px;border:3px solid #d7ccc8;border-radius:14px;pointer-events:none}
+  .window::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 48%,rgba(215,204,200,.5) 49%,rgba(215,204,200,.5) 51%,transparent 52%),linear-gradient(180deg,transparent 48%,rgba(215,204,200,.5) 49%,rgba(215,204,200,.5) 51%,transparent 52%)}
+  .hill{position:absolute;bottom:0;left:-10%;right:-10%;height:28%;background:#81c784;border-radius:50% 50% 0 0}
+  .shelf-row{position:absolute;left:50%;transform:translateX(-50%);width:320px;height:16px;
+    background:linear-gradient(180deg,var(--wood),var(--wood-d));border-radius:8px;box-shadow:0 4px 0 var(--wood-dd),0 8px 14px rgba(0,0,0,.15)}
+  .shelf-row::before,.shelf-row::after{content:"";position:absolute;top:14px;width:10px;height:36px;background:#a1887f;border-radius:0 0 6px 6px}
+  .shelf-row::before{left:18px}.shelf-row::after{right:18px}
+  .shelf-1{bottom:22px}.shelf-2{bottom:78px}.shelf-3{bottom:134px}
+
+  /* pot slots */
+  .pot-slot{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:80px;height:64px;cursor:pointer;transition:transform .1s}
+  .pot-slot:hover{transform:translateX(-50%) scale(1.05)}
+  .pot{width:100%;height:100%;background:linear-gradient(180deg,#d87f56,#b85c35);border-radius:6px 6px 20px 20px;
+    box-shadow:inset 0 5px 0 rgba(255,255,255,.15),0 5px 0 #8d4e2a,0 8px 14px rgba(0,0,0,.18);position:relative}
+  .pot::before{content:"";position:absolute;top:-9px;left:-7px;right:-7px;height:13px;background:linear-gradient(180deg,#e89a6d,#c76a41);border-radius:8px;box-shadow:inset 0 2px 0 rgba(255,255,255,.25)}
+  .pot-soil{position:absolute;top:2px;left:6px;right:6px;height:10px;background:#5d4037;border-radius:50%}
+  .plant{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);width:90px;height:100px;pointer-events:none}
+  .stem{position:absolute;left:50%;bottom:0;width:4px;background:linear-gradient(180deg,#9ccc65,var(--green-d));border-radius:2px;transform:translateX(-50%) scaleY(0);transform-origin:bottom;transition:height .4s,transform .4s}
+  .leaf{position:absolute;width:22px;height:12px;background:linear-gradient(135deg,#aed581,var(--green));border-radius:0 70% 0 70%;opacity:0;transition:.3s}
+  .leaf.l{left:46%;transform:rotate(-35deg) scale(0);transform-origin:right center}.leaf.r{right:46%;transform:rotate(145deg) scale(0);transform-origin:left center}
+  .bloom{position:absolute;left:50%;width:40px;height:40px;transform:translateX(-50%) scale(0);transition:transform .4s cubic-bezier(.2,.9,.3,1.2)}
+  .bloom .p{position:absolute;width:14px;height:20px;border-radius:50% 0 50% 0;left:50%;top:50%;transform-origin:center bottom;background:var(--pc,#f48fb1);box-shadow:inset 0 -3px 6px rgba(0,0,0,.08)}
+  .bloom .core{position:absolute;left:50%;top:50%;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff9c4,#fbc02d);transform:translate(-50%,-50%);z-index:2}
+  .timer{position:absolute;top:-20px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;font-size:.6rem;font-weight:700;padding:.15rem .4rem;border-radius:999px;white-space:nowrap;display:none}
+  .pot-slot.working .timer{display:block}
+  .seed{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:12px;height:10px;background:radial-gradient(circle at 40% 40%,#bcaaa4,#5d4037);border-radius:50%;opacity:0;transition:.3s}
+
+  /* slot positions on shelves */
+  .slot-l{left:12%}.slot-c{left:50%}.slot-r{left:88%}
+
+  /* stage classes */
+  #app.stage-0 .s0 .seed{opacity:1}
+  #app.stage-1 .s1 .seed{opacity:0}#app.stage-1 .s1 .stem{height:20px;transform:translateX(-50%) scaleY(1)}#app.stage-1 .s1 .leaf{opacity:1;bottom:12px}#app.stage-1 .s1 .leaf.l{transform:rotate(-35deg) scale(1)}#app.stage-1 .s1 .leaf.r{transform:rotate(145deg) scale(1)}
+  #app.stage-2 .s2 .stem{height:45px;transform:translateX(-50%) scaleY(1)}#app.stage-2 .s2 .leaf{opacity:1;bottom:24px;width:26px;height:14px}#app.stage-2 .s2 .leaf.l{left:38%;transform:rotate(-30deg) scale(1)}#app.stage-2 .s2 .leaf.r{right:38%;transform:rotate(150deg) scale(1)}#app.stage-2 .s2 .leaf2{opacity:1;bottom:38px;width:20px;height:10px}#app.stage-2 .s2 .leaf2.l{left:42%;transform:rotate(-50deg) scale(1)}#app.stage-2 .s2 .leaf2.r{right:42%;transform:rotate(160deg) scale(1)}
+  #app.stage-3 .s3 .stem{height:68px;transform:translateX(-50%) scaleY(1)}#app.stage-3 .s3 .bloom{transform:translateX(-50%) scale(1);bottom:60px}
+  #app.stage-4 .s4 .stem{height:82px;width:5px;transform:translateX(-50%) scaleY(1)}#app.stage-4 .s4 .bloom{transform:translateX(-50%) scale(1.25);bottom:72px;width:52px;height:52px}#app.stage-4 .s4 .bloom .p{width:18px;height:24px}#app.stage-4 .s4 .bloom .core{width:14px;height:14px}
+
+  /* fx */
+  .fx{position:absolute;pointer-events:none;z-index:20;font-size:1rem;animation:fxUp .8s ease-out forwards}
+  @keyframes fxUp{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-35px) scale(1.2)}}
+
+  /* bottom panels */
+  .panel{background:var(--panel);border:3px solid var(--border);border-radius:18px;box-shadow:0 5px 0 var(--border),0 12px 24px rgba(141,85,36,.1);margin-bottom:.5rem;overflow:hidden}
+  .panel-head{display:flex;justify-content:space-between;align-items:center;padding:.5rem .8rem;background:linear-gradient(180deg,#fff,#fff8f0);border-bottom:2px solid var(--border)}
+  .panel-head h3{font-family:VT323;font-size:1.2rem;color:var(--wood-dd)}
+  .panel-body{padding:.5rem .8rem .7rem}
+
+  /* actions grid */
+  .actions{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem}
+  .act{position:relative;border:none;cursor:pointer;font:inherit;font-weight:700;border-radius:12px;padding:.45rem .2rem .3rem;background:#fff;color:var(--ink);border:2px solid var(--border);box-shadow:0 3px 0 var(--border);display:flex;flex-direction:column;align-items:center;gap:.1rem;transition:transform .08s}
+  .act:active{transform:translateY(3px);box-shadow:none}.act:disabled{opacity:.45;cursor:not-allowed}
+  .act .ic{font-size:1.4rem}.act .nm{font-size:.68rem}.act .cd{font-size:.55rem;color:var(--muted);font-weight:600}
+  .act.w{background:linear-gradient(180deg,#e3f2fd,#bbdefb)}.act.s{background:linear-gradient(180deg,#fffde7,#fff9c4)}.act.t{background:linear-gradient(180deg,#fce4ec,#f8bbd0)}.act.f{background:linear-gradient(180deg,#e8f5e9,#c8e6c9)}
+
+  /* claim row */
+  .claims{display:flex;gap:.4rem}
+  .cl{flex:1;border:none;cursor:pointer;font:inherit;font-weight:700;border-radius:12px;padding:.5rem;background:linear-gradient(180deg,#fff8e1,#ffecb3);border:2px solid var(--sun-d);color:var(--ink);box-shadow:0 3px 0 var(--sun-d);display:flex;align-items:center;justify-content:center;gap:.3rem;font-size:.75rem}
+  .cl:disabled{opacity:.5}.cl .blink{width:7px;height:7px;border-radius:50%;background:var(--red);animation:blink 1s infinite}@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+  /* shop */
+  .shop-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.4rem}
+  .item{background:#fff;border:2px solid var(--border);border-radius:12px;padding:.5rem;display:flex;flex-direction:column;align-items:center;gap:.25rem;transition:transform .1s}
+  .item:hover{transform:translateY(-2px)}.item .ic{font-size:1.6rem}.item .nm{font-weight:700;font-size:.75rem;text-align:center}.item .dc{font-size:.55rem;color:var(--muted);text-align:center}.item .cost{display:flex;align-items:center;gap:.2rem;font-weight:700;font-size:.7rem}.item .buy{border:none;cursor:pointer;font:inherit;font-weight:700;font-size:.65rem;padding:.25rem .6rem;border-radius:8px;background:var(--green);color:#fff;box-shadow:0 2px 0 var(--green-d)}.item .buy:disabled{opacity:.5;background:var(--muted)}
+
+  /* quests */
+  .q{display:flex;justify-content:space-between;align-items:center;padding:.4rem .5rem;background:#fff;border:2px solid var(--border);border-radius:10px;margin-bottom:.35rem}
+  .q .info{display:flex;flex-direction:column;gap:.1rem}.q .tt{font-weight:700;font-size:.75rem}.q .pr{font-size:.6rem;color:var(--muted)}.q .bar{height:6px;background:#efebe9;border-radius:999px;overflow:hidden;margin-top:.2rem}.q .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--green-d));border-radius:999px;width:0%;transition:width .3s}
+  .q .rew{font-size:.65rem;color:var(--wood-dd);font-weight:700}
+  .q.done .tt{text-decoration:line-through;color:var(--muted)}.q.done .bar>i{width:100%}
+
+  /* collection grid */
+  .coll-tabs{display:flex;gap:.3rem;margin-bottom:.4rem;overflow-x:auto;padding-bottom:.2rem}
+  .ctab{flex:0 0 auto;border:none;cursor:pointer;font:inherit;font-weight:700;font-size:.68rem;padding:.3rem .6rem;border-radius:8px;background:#fff;border:2px solid var(--border);color:var(--muted)}
+  .ctab.active{background:var(--wood);border-color:var(--wood-d);color:#fff}
+  .cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem}
+  .cslot{aspect-ratio:1;background:linear-gradient(180deg,#fff,#fff8f0);border:2px solid var(--border);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;box-shadow:0 3px 0 var(--border)}
+  .cslot.locked{opacity:.5;filter:grayscale(.6)}.cslot .em{font-size:1.8rem}.cslot .lvl{position:absolute;bottom:4px;background:rgba(255,255,255,.9);border:1px solid var(--border);border-radius:999px;padding:.05rem .3rem;font-size:.55rem;font-weight:700}.cslot .nm{font-size:.5rem;color:var(--muted);font-weight:700;margin-top:.15rem;text-align:center}
+
+  /* weather banner */
+  .weather{position:fixed;top:.5rem;left:50%;transform:translateX(-50%);z-index:100;background:rgba(255,255,255,.95);border:2px solid var(--border);border-radius:999px;padding:.3rem .8rem;font-size:.7rem;font-weight:700;color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.1);display:none}
+  .weather.show{display:block;animation:slideDown .4s ease}@keyframes slideDown{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+  /* toast */
+  .toast{position:fixed;bottom:7rem;left:50%;transform:translateX(-50%) translateY(100px);background:rgba(78,52,46,.92);color:#fff;padding:.5rem 1rem;border-radius:999px;font-size:.75rem;font-weight:600;z-index:50;transition:transform .3s}.toast.show{transform:translateX(-50%) translateY(0)}
+
+  /* modal */
+  .modal-ov{position:fixed;inset:0;background:rgba(78,52,46,.35);backdrop-filter:blur(4px);z-index:60;display:none;align-items:center;justify-content:center;padding:1rem}
+  .modal-ov.show{display:flex}.modal{background:var(--panel);border:3px solid var(--border);border-radius:20px;padding:1.2rem;width:min(340px,90%);text-align:center;box-shadow:0 18px 40px rgba(0,0,0,.2)}
+  .modal h2{font-family:VT323;font-size:1.6rem;margin-bottom:.3rem}.modal .big{font-size:2.5rem;margin:.3rem 0}.modal p{color:var(--muted);font-size:.8rem;margin-bottom:.8rem}.modal .btn{width:100%;border:none;cursor:pointer;font:inherit;font-weight:700;border-radius:10px;padding:.55rem;background:var(--green);color:#fff;box-shadow:0 3px 0 var(--green-d)}.modal .btn:active{transform:translateY(3px);box-shadow:none}
+
+  @media(prefers-reduced-motion:reduce){.fx{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app" class="stage-0">
+  <div class="wrap">
+    <div class="topbar">
+      <div class="sign"><h1>GREENHOUSE</h1></div>
+      <div class="resources">
+        <div class="res"><span class="ic">💧</span><span class="v" id="resWater">50</span><span class="l">Air</span></div>
+        <div class="res"><span class="ic">☀️</span><span class="v" id="resSun">50</span><span class="l">Sinar</span></div>
+        <div class="res"><span class="ic">💰</span><span class="v" id="resCoin">0</span><span class="l">Coin</span></div>
+        <div class="res"><span class="ic">💎</span><span class="v" id="resGem">0</span><span class="l">Gem</span></div>
+      </div>
+    </div>
+
+    <div class="tabs" id="mainTabs">
+      <button class="tab active" data-tab="greenhouse">🏠 Greenhouse</button>
+      <button class="tab" data-tab="shop">🛒 Shop</button>
+      <button class="tab" data-tab="quests">📋 Quest</button>
+      <button class="tab" data-tab="collection">📖 Koleksi</button>
+    </div>
+
+    <!-- GREENHOUSE -->
+    <div class="panel" id="pnlGreenhouse" style="display:block">
+      <div class="gh-card">
+        <div class="gh-stage" id="ghStage">
+          <div class="window"></div>
+          <div class="hill"></div>
+          <div class="shelf-row shelf-1" id="sh1"></div>
+          <div class="shelf-row shelf-2" id="sh2"></div>
+          <div class="shelf-row shelf-3" id="sh3"></div>
+        </div>
+      </div>
+      <div class="panel-head"><h3>🌱 Care</h3></div>
+      <div class="panel-body">
+        <div class="actions">
+          <button class="act w" id="aWater" type="button"><span class="ic">💧</span><span class="nm">Siram</span><span class="cd" id="cdW">siap</span></button>
+          <button class="act s" id="aSun" type="button"><span class="ic">☀️</span><span class="nm">Jemur</span><span class="cd" id="cdS">siap</span></button>
+          <button class="act t" id="aTalk" type="button"><span class="ic">💬</span><span class="nm">Bicara</span><span class="cd" id="cdT">siap</span></button>
+          <button class="act f" id="aFert" type="button"><span class="ic">🌿</span><span class="nm">Pupuk</span><span class="cd" id="cdF">siap</span></button>
+        </div>
+        <div class="claims" style="margin-top:.5rem">
+          <button class="cl" id="clWater" type="button"><span class="blink"></span>Klaim Air</button>
+          <button class="cl" id="clSun" type="button"><span class="blink"></span>Klaim Sinar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHOP -->
+    <div class="panel" id="pnlShop" style="display:none">
+      <div class="panel-head"><h3>🛒 Toko</h3></div>
+      <div class="panel-body"><div class="shop-grid" id="shopGrid"></div></div>
+    </div>
+
+    <!-- QUESTS -->
+    <div class="panel" id="pnlQuests" style="display:none">
+      <div class="panel-head"><h3>📋 Harian</h3></div>
+      <div class="panel-body"><div id="questList"></div></div>
+    </div>
+
+    <!-- COLLECTION -->
+    <div class="panel" id="pnlCollection" style="display:none">
+      <div class="panel-head"><h3>📖 Album Bunga</h3></div>
+      <div class="panel-body">
+        <div class="coll-tabs" id="collTabs"></div>
+        <div class="cgrid" id="collGrid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="weather" id="weather"></div>
+<div class="toast" id="toast"></div>
+
+<div class="modal-ov" id="mdlUnlock">
+  <div class="modal"><h2 id="muTitle">Bunga Baru!</h2><div class="big" id="muEmoji">🌸</div><p id="muTxt">Kamu menemukan bunga baru.</p><button class="btn" id="muOk">Mantul</button></div>
+</div>
+<div class="modal-ov" id="mdlLevel">
+  <div class="modal"><h2>Level Up!</h2><div class="big" id="mlEmoji">⬆️</div><p id="mlTxt">Greenhouse naik level.</p><button class="btn" id="mlOk">Oke</button></div>
+</div>
+<div class="modal-ov" id="mdlBreed">
+  <div class="modal"><h2>Breeding</h2><p>Pilih 2 bunga untuk silang.</p><div id="breedSel" style="display:flex;gap:.5rem;justify-content:center;margin:.5rem 0"></div><button class="btn" id="brStart" style="margin-top:.5rem">Mulai</button><button class="btn" id="brCancel" style="margin-top:.4rem;background:var(--muted)">Batal</button></div>
+</div>
+
+<script>
+(function(){
+const STORAGE="gh-tycoon-v1";
+const SLOTS=9; // 3x3
+const STAGE_NEED=[0,40,100,180,280];
+const STAGE_NAMES=["Biji","Kecambah","Tunas","Mekar","Bloom"];
+const FLOWERS=[
+  {id:"marguerite",name:"Marguerite",emoji:"🌼",cat:"normal",base:0,price:0},
+  {id:"tulip",name:"Tulip",emoji:"🌷",cat:"normal",base:40,price:100},
+  {id:"sunflower",name:"Sunflower",emoji:"🌻",cat:"normal",base:90,price:200},
+  {id:"rose",name:"Rose",emoji:"🌹",cat:"normal",base:150,price:350},
+  {id:"lavender",name:"Lavender",emoji:"💜",cat:"premium",base:220,price:500},
+  {id:"hydrangea",name:"Hydrangea",emoji:"🪻",cat:"premium",base:300,price:700},
+  {id:"calla",name:"Calla Lily",emoji:"🤍",cat:"premium",base:400,price:1000},
+  {id:"pansy",name:"Pansy",emoji:"💐",cat:"rare",base:520,price:1500},
+  {id:"orchid",name:"Orchid",emoji:"🌺",cat:"rare",base:650,price:2200},
+  {id:"lotus",name:"Lotus",emoji:"🪷",cat:"epic",base:800,price:3500},
+  {id:"sakura",name:"Sakura",emoji:"🌸",cat:"epic",base:1000,price:5000},
+  {id:"peony",name:"Peony",emoji:"🏵️",cat:"epic",base:1300,price:8000}
+];
+const SHOP=[
+  {id:"pot",name:"Pot Baru",emoji:"🪴",desc:"Tambah slot tanam (+1)",cost:{coin:500},max:6,buy:(s)=>{if(s.slots<15){s.slots++;return true}return false}},
+  {id:"autoWater",name:"Auto Siram",emoji:"🤖",desc:"Auto siram tiap 30dtk",cost:{coin:2000},max:1,buy:(s)=>{s.autoWater=true;return true}},
+  {id:"autoSun",name:"Auto Jemur",emoji:"☀️",desc:"Auto sinar tiap 40dtk",cost:{coin:2500},max:1,buy:(s)=>{s.autoSun=true;return true}},
+  {id:"fertilizer",name:"Super Pupuk",emoji:"💊",desc:"+50% XP dari pupuk",cost:{gem:10},max:1,buy:(s)=>{s.fertilizerBoost=true;return true}},
+  {id:"richSoil",name:"Tanah Subur",emoji:"🌱",desc:"Tanaman tumbuh 20% cepat",cost:{gem:20},max:1,buy:(s)=>{s.richSoil=true;return true}},
+  {id:"greenhouse",name:"Upgrade GH",emoji:"🏠",desc:"Unlock rak 4 & 5",cost:{coin:10000,gem:50},max:1,buy:(s)=>{s.ghLevel=2;return true}},
+];
+const QUEST_TEMPLATES=[
+  {id:"qWater",name:"Siram 5x",desc:"Gunakan air 5 kali",target:5,track:"waterUsed",reward:{coin:200}},
+  {id:"qSun",name:"Jemur 3x",desc:"Jemur tanaman 3 kali",target:3,track:"sunUsed",reward:{coin:150}},
+  {id:"qFert",name:"Pupuk 2x",desc:"Beri pupuk 2 kali",target:2,track:"fertUsed",reward:{coin:300}},
+  {id:"qHarvest",name:"Panen 1",desc:"Panen 1 bunga bloom",target:1,track:"harvested",reward:{gem:5}},
+  {id:"qCollect",name:"Klaim 10x",desc:"Klaim air/sinar 10x",target:10,track:"claims",reward:{coin:250}},
+  {id:"qTalk",name:"Bicara 5x",desc:"Bicara ke tanaman 5x",target:5,track:"talkUsed",reward:{coin:180}},
+];
+const WEATHER=[{id:"rain",name:"🌧️ Hujan",desc:"Air gratis +20% efektif",mod:{waterMult:1.2,freeWater:true},dur:300000,chance:.15},
+  {id:"sunny",name:"☀️ Cerah",desc:"Sinar gratis +25% efektif",mod:{sunMult:1.25,freeSun:true},dur:300000,chance:.12},
+  {id:"wind",name:"💨 Angin",desc:"Timer tanam -15%",mod:{growMult:.85},dur:300000,chance:.1},
+  {id:"bless",name:"✨ Berkah",desc:"XP 2x selama 5 menit",mod:{xpMult:2},dur:300000,chance:.05}];
+
+const defaultState=()=>({
+  name:"Bloomy",slots:9,ghLevel:1,
+  water:50,sun:50,coin:0,gem:0,
+  autoWater:false,autoSun:false,fertilizerBoost:false,richSoil:false,
+  plants:Array(SLOTS).fill(null).map((_,i)=>({id:null,flower:null,stage:0,xp:0,timer:0,lastCare:0,watered:0,sunned:0})),
+  unlocked:["marguerite"],
+  stats:{waterUsed:0,sunUsed:0,fertUsed:0,talkUsed:0,claims:0,harvested:0,totalXp:0},
+  quests:QUEST_TEMPLATES.map(q=>({...q,progress:0,done:false,claimed:false})),
+  weather:null,weatherEnd:0,
+  daily:{lastClaim:0,streak:0},
+  born:Date.now(),lastTick:Date.now(),
+  cds:{water:0,sun:0,talk:0,fert:0,claimWater:0,claimSun:0}
+});
+let S=load();let selectedSlot=null;let breedMode=false;let breedFirst=null;
+function load(){try{const r=localStorage.getItem(STORAGE);if(!r)return defaultState();const p=JSON.parse(r);return Object.assign(defaultState(),p,{plants:p.plants||[],quests:p.quests||[],stats:p.stats||{},cds:p.cds||{}})}catch(e){return defaultState()}}
+function save(){localStorage.setItem(STORAGE,JSON.stringify(S))}
+const $=id=>document.getElementById(id);
+const app=$("app"),toastEl=$("toast"),weatherEl=$("weather");
+let toastTimer;
+function toast(msg){toastEl.textContent=msg;toastEl.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove("show"),1800)}
+function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
+function now(){return Date.now()}
+function fx(emoji,el){const r=el.getBoundingClientRect();const d=document.createElement("div");d.className="fx";d.textContent=emoji;d.style.left=(10+Math.random()*(r.width-20))+"px";d.style.top=(10+Math.random()*(r.height*0.6))+"px";el.appendChild(d);setTimeout(()=>d.remove(),800)}
+function stageFromXp(xp){let st=0;for(let i=STAGE_NEED.length-1;i>=0;i--)if(xp>=STAGE_NEED[i]){st=i;break}return st}
+function checkUnlocks(){let newF=[];FLOWERS.forEach(f=>{if(!S.unlocked.includes(f.id)&&S.stats.totalXp>=f.base){S.unlocked.push(f.id);newF.push(f)}});if(newF.length){const f=newF[newF.length-1];$("muEmoji").textContent=f.emoji;$("muTitle").textContent=f.name+" terbuka!";$("muTxt").textContent="Total XP "+S.stats.totalXp+". Koleksi makin lengkap.";$("mdlUnlock").classList.add("show");burst(f.emoji,6);burst("✨",4)}}
+function burst(emoji,n){const el=$("ghStage");for(let i=0;i<n;i++)setTimeout(()=>fx(emoji,el),i*50)}
+$("muOk").onclick=()=>$("mdlUnlock").classList.remove("show");
+$("mlOk").onclick=()=>$("mdlLevel").classList.remove("show");
+$("brCancel").onclick=()=>{breedMode=false;breedFirst=null;$("mdlBreed").classList.remove("show");renderShelf()};
+$("brStart").onclick=()=>{if(breedFirst&&selectedSlot!==null&&selectedSlot!==breedFirst){const a=S.plants[breedFirst],b=S.plants[selectedSlot];if(a.flower&&b.flower&&a.stage>=4&&b.stage>=4){const pool=FLOWERS.filter(f=>f.cat!=="normal"&&!S.unlocked.includes(f.id)&&f.base>Math.max(a.flower.base,b.flower.base));if(pool.length){const baby=pool[Math.floor(Math.random()*pool.length)];S.unlocked.push(baby.id);$("muEmoji").textContent=baby.emoji;$("muTitle").textContent="Breeding: "+baby.name+"!";$("muTxt").textContent=a.flower.name+" × "+b.flower.name+" = "+baby.name;$("mdlUnlock").classList.add("show");burst(baby.emoji,8);burst("✨",6)}else toast("Belum ada varian baru");}else toast("Kedua harus Bloom");}breedMode=false;breedFirst=null;$("mdlBreed").classList.remove("show");renderShelf()};
+
+function render(){renderTabs();renderShelf();renderResources();renderActions();renderShop();renderQuests();renderCollection();updateWeatherUI();save()}
+function renderTabs(){document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===currentTab));["pnlGreenhouse","pnlShop","pnlQuests","pnlCollection"].forEach((id,i)=>{const tabs=["greenhouse","shop","quests","collection"];$(id).style.display=tabs[i]===currentTab?"block":"none"})}
+let currentTab="greenhouse";
+document.getElementById("mainTabs").addEventListener("click",e=>{const t=e.target.closest(".tab");if(t){currentTab=t.dataset.tab;renderTabs()}});
+
+function renderShelf(){
+  ["sh1","sh2","sh3"].forEach((id,si)=>{
+    const sh=$(id);sh.innerHTML="";const rowStart=si*3;
+    for(let i=0;i<3;i++){
+      const idx=rowStart+i;if(idx>=S.slots)break;
+      const p=S.plants[idx];
+      const slot=document.createElement("div");
+      slot.className="pot-slot "+(p.flower?"working":"")+" s"+(p.stage||0);
+      slot.dataset.idx=idx;
+      slot.style.left=(12+i*38)+"%";
+      const slotHTML='<div class="pot"><div class="pot-soil"></div></div><div class="plant"><div class="seed"></div><div class="stem"></div><div class="leaf l"></div><div class="leaf r"></div><div class="leaf leaf2 l"></div><div class="leaf leaf2 r"></div><div class="bloom" id="b'+idx+'"><div class="p" style="--pc:#f48fb1;transform:translate(-50%,-85%) rotate(0deg)"></div><div class="p" style="--pc:#f48fb1;transform:translate(-50%,-85%) rotate(60deg)"></div><div class="p" style="--pc:#f48fb1;transform:translate(-50%,-85%) rotate(120deg)"></div><div class="p" style="--pc:#f48fb1;transform:translate(-50%,-85%) rotate(180deg)"></div><div class="p" style="--pc:#f48fb1;transform:translate(-50%,-85%) rotate(240deg)"></div><div class="p" style="--pc:#f48fb1;transform:translate(-50%,-85%) rotate(300deg)"></div><div class="core"></div></div><div class="timer" id="tim'+idx+'">--:--</div></div>';
+      slot.innerHTML=slotHTML;
+      sh.appendChild(slot);
+      slot.onclick=()=>onSlotClick(idx);
+      if(p.flower){
+        const bloom=$("b"+idx);
+        if(p.stage>=3){
+          const f=FLOWERS.find(x=>x.id===p.flower);
+          if(bloom) bloom.querySelectorAll(".p").forEach(el=>el.style.setProperty("--pc",getColor(f)));
+        }
+      }
+    }
+  });
+}
+
+function onSlotClick(idx){if(breedMode){if(breedFirst===null){breedFirst=idx;toast("Pilih bunga kedua");renderShelf();return}if(idx===breedFirst){breedFirst=null;toast("Dibatalkan");renderShelf();return}$("breedSel").innerHTML=S.plants[breedFirst].flower?FLOWERS.find(f=>f.id===S.plants[breedFirst].flower).emoji+" × "+(S.plants[idx].flower?FLOWERS.find(f=>f.id===S.plants[idx].flower).emoji:"🔒")+"": "Pilih 2 bunga Bloom";$("mdlBreed").classList.add("show");return}
+selectedSlot=idx;const p=S.plants[idx];if(!p.flower){openPlantPicker(idx)}else if(p.stage>=4){harvest(idx)}else{showCareFor(idx)}}
+
+function openPlantPicker(idx){
+  const avail=FLOWERS.filter(f=>S.unlocked.includes(f.id));
+  const html=avail.map(f=>`<button class="act" style="width:100%;justify-content:flex-start;margin:.2rem 0" data-f="${f.id}"><span class="ic">${f.emoji}</span><span class="nm">${f.name}</span></button>`).join("");
+  $("breedSel").innerHTML=html;
+  $("mdlBreed").querySelector("h2").textContent="Tanam di Slot "+(idx+1);
+  $("mdlBreed").querySelector("p").textContent="Pilih bunga yang sudah kamu unlock.";
+  $("mdlBreed").classList.add("show");
+  $("mdlBreed").querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{plant(idx,b.dataset.f);$("mdlBreed").classList.remove("show")});
+  $("brCancel").onclick=()=>{$("mdlBreed").classList.remove("show")};
+  $("brStart").style.display="none";
+}
+
+function plant(idx,fid){const p=S.plants[idx];p.flower=fid;p.stage=0;p.xp=0;p.timer=0;p.lastCare=now();p.watered=0;p.sunned=0;selectedSlot=null;toast("Ditanam: "+FLOWERS.find(x=>x.id===fid).name);render()}
+
+function showCareFor(idx){selectedSlot=idx;currentTab="greenhouse";renderTabs()}
+
+function harvest(idx){const p=S.plants[idx];if(p.stage<4)return;const f=FLOWERS.find(x=>x.id===p.flower);S.coin+=Math.floor(f.price*0.6);S.gem+=f.cat==="epic"?2:f.cat==="rare"?1:0;S.stats.harvested++;S.stats.totalXp+=50;toast("Panen "+f.name+" +" +Math.floor(f.price*0.6)+" 💰");burst(f.emoji,5);p.flower=null;p.stage=0;p.xp=0;p.timer=0;checkUnlocks();checkQuests("harvested");checkLevelUp();render()}
+
+function care(type){if(selectedSlot===null)return;const p=S.plants[selectedSlot];if(!p.flower)return;const cdKey=type==="water"?"water":type==="sun"?"sun":type==="talk"?"talk":"fert";const cdMs={water:6000,sun:8000,talk:5000,fert:18000}[type];if(S.cds[cdKey]&&now()-S.cds[cdKey]<cdMs){toast("CD "+Math.ceil((cdMs-(now()-S.cds[cdKey]))/1000)+"d");return}
+S.cds[cdKey]=now();
+let wxp=0;
+if(type==="water"){S.water=clamp(S.water-5,0,999);p.watered++;S.stats.waterUsed++;wxp=8;fx("💧",$("ghStage"));toast("Siram +8 XP")}
+else if(type==="sun"){S.sun=clamp(S.sun-5,0,999);p.sunned++;S.stats.sunUsed++;wxp=10;fx("✨",$("ghStage"));toast("Jemur +10 XP")}
+else if(type==="talk"){S.stats.talkUsed++;wxp=6;fx("💕",$("ghStage"));toast("Bicara +6 XP")}
+else if(type==="fert"){S.stats.fertUsed++;wxp=22;fx("🌿",$("ghStage"));fx("✨",$("ghStage"));toast("Pupuk +22 XP")}
+const mult=S.weather&&S.weather.mod.xpMult?S.weather.mod.xpMult:1;
+const fertMult=S.fertilizerBoost&&type==="fert"?1.5:1;
+const soilMult=S.richSoil?1.2:1;
+p.xp+=Math.floor(wxp*mult*fertMult*soilMult);
+p.lastCare=now();
+S.stats.totalXp+=Math.floor(wxp*mult*fertMult*soilMult);
+p.stage=stageFromXp(p.xp);
+checkLevelUp();checkQuests(type==="water"?"waterUsed":type==="sun"?"sunUsed":type==="talk"?"talkUsed":"fertUsed");render()}
+
+function claimRes(type){const key=type==="water"?"claimWater":"claimSun";const last=S.cds[key]||0;const cd=30000;if(now()-last<cd){toast("Tunggu "+Math.ceil((cd-(now()-last))/1000)+"d");return}S.cds[key]=now();if(type==="water")S.water+=15;else S.sun+=15;S.stats.claims++;S.xp+=3;fx(type==="water"?"💧":"☀️",$("ghStage"));toast("Klaim "+type+" +3 XP");checkQuests("claims");render()}
+$("aWater").onclick=()=>care("water");$("aSun").onclick=()=>care("sun");$("aTalk").onclick=()=>care("talk");$("aFert").onclick=()=>care("fert");
+$("clWater").onclick=()=>claimRes("water");$("clSun").onclick=()=>claimRes("sun");
+
+function checkLevelUp(){const newLv=Math.floor(S.stats.totalXp/2000)+1;if(newLv>S.ghLevel&&newLv<=2){S.ghLevel=newLv;if(newLv===2)S.slots=15;$("mlEmoji").textContent="🏠";$("mlTxt").textContent="Greenhouse Level "+newLv+"! Slot: "+S.slots;$("mdlLevel").classList.add("show");burst("🏠",6)}}
+
+function renderResources(){$("resWater").textContent=S.water;$("resSun").textContent=S.sun;$("resCoin").textContent=S.coin;$("resGem").textContent=S.gem}
+function renderActions(){const map=[["water","cdW",6000],["sun","cdS",8000],["talk","cdT",5000],["fert","cdF",18000]];map.forEach(([k,id,ms])=>{const left=Math.max(0,(S.cds[k]||0)+ms-now());const el=$(id);const btn=$("a"+k.charAt(0).toUpperCase()+k.slice(1));if(left>0){el.textContent=Math.ceil(left/1000)+"d";btn.disabled=true}else{el.textContent="siap";btn.disabled=false}})}
+
+function renderShop(){const html=SHOP.map(it=>{const owned=it.id==="pot"?S.slots-9:it.id==="autoWater"?S.autoWater:it.id==="autoSun"?S.autoSun:it.id==="fertilizer"?S.fertilizerBoost:it.id==="richSoil"?S.richSoil:it.id==="greenhouse"?S.ghLevel>1:false;const canAfford=S.coin>=(it.cost.coin||0)&&S.gem>=(it.cost.gem||0);const atMax=it.max&&(it.id==="pot"?S.slots-9:owned)>=it.max;return `<div class="item ${owned?"done":""}${atMax?" max":""}"><div class="ic">${it.emoji}</div><div class="nm">${it.name}</div><div class="dc">${it.desc}</div><div class="cost">${owned?"✅ Terbeli":`<span>${it.cost.coin?it.cost.coin+"💰":""}${it.cost.gem?it.cost.gem+"💎":""}</span><button class="buy" ${owned||atMax||!canAfford?"disabled":""} data-buy="${it.id}">Beli</button>`}</div></div>`}).join("");$("shopGrid").innerHTML=html;$("shopGrid").querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>buyShop(b.dataset.buy))}
+function buyShop(id){const it=SHOP.find(x=>x.id===id);if(!it)return;if(S.coin<(it.cost.coin||0)||S.gem<(it.cost.gem||0)){toast("Tidak cukup");return}if(it.id==="pot"&&S.slots>=15){toast("Max slot");return}S.coin-=it.cost.coin||0;S.gem-=it.cost.gem||0;it.buy(S);toast("Beli "+it.name);render()}
+
+function renderQuests(){const html=S.quests.map(q=>{const prog=S.stats[q.track]||0;const pct=Math.min(100,(prog/q.target)*100);const done=prog>=q.target&&!q.done;if(done){q.done=true;toast("Quest: "+q.name+" selesai!");}return `<div class="q ${q.done?"done":""}"><div class="info"><div class="tt">${q.name}</div><div class="pr">${q.desc} (${prog}/${q.target})</div><div class="bar"><i style="width:${pct}%"></i></div></div><div class="rew">${q.reward.coin?q.reward.coin+"💰":""}${q.reward.gem?q.reward.gem+"💎":""}</div></div>`}).join("");$("questList").innerHTML=html}
+function checkQuests(track){S.quests.forEach(q=>{if(q.track===track&&!q.claimed&&(S.stats[track]||0)>=q.target){q.claimed=true;S.coin+=q.reward.coin||0;S.gem+=q.reward.gem||0;toast("Klaim quest "+q.name+" +" + (q.reward.coin||0)+"💰"+(q.reward.gem||0)+"💎");render()}})}
+
+function renderCollection(){const cats=["normal","premium","rare","epic"];if(!$("collTabs").dataset.inited){$("collTabs").dataset.inited=1;$("collTabs").innerHTML=cats.map(c=>`<button class="ctab ${c==="normal"?"active":""}" data-cat="${c}">${c.charAt(0).toUpperCase()+c.slice(1)}</button>`).join("");$("collTabs").addEventListener("click",e=>{const t=e.target.closest(".ctab");if(t){currentCat=t.dataset.cat;document.querySelectorAll(".ctab").forEach(x=>x.classList.toggle("active",x===t));renderCollGrid()}});currentCat="normal"}renderCollGrid()}
+let currentCat="normal";
+function renderCollGrid(){const list=FLOWERS.filter(f=>f.cat===currentCat);$("collGrid").innerHTML=list.map(f=>{const unlocked=S.unlocked.includes(f.id);return `<div class="cslot ${unlocked?"":"locked"}"><div class="em">${unlocked?f.emoji:"🔒"}</div>${unlocked?'<div class="lvl">Lv.'+S.ghLevel+'</div>':''}<div class="nm">${f.name}</div></div>`}).join("")}
+
+function updateWeatherUI(){if(S.weather&&now()<S.weatherEnd){weatherEl.textContent=S.weather.name+" - "+S.weather.desc;weatherEl.classList.add("show")}else{weatherEl.classList.remove("show");S.weather=null;tryWeather()}}
+function tryWeather(){if(Math.random()<.02){const w=WEATHER.find(x=>Math.random()<x.chance);if(w){S.weather=w;S.weatherEnd=now()+w.dur;toast("Cuaca: "+w.name);updateWeatherUI()}}}
+
+function tick(dt){const h=dt/3600000;S.water=clamp(S.water-h*2,0,999);S.sun=clamp(S.sun-h*2,0,999);S.plants.forEach(p=>{if(p.flower&&p.timer>0){const mult=S.weather&&S.weather.mod.growMult?S.weather.mod.growMult:1;const soil=S.richSoil?1.2:1;p.timer-=dt*mult*soil;if(p.timer<=0){p.stage=Math.min(4,p.stage+1);p.timer=STAGE_NEED[p.stage+1]?STAGE_NEED[p.stage+1]-STAGE_NEED[p.stage]:0;if(p.stage===4){toast("🌸 "+FLOWERS.find(f=>f.id===p.flower).name+" Bloom!");burst(FLOWERS.find(f=>f.id===p.flower).emoji,5)}}}});if(S.autoWater&&S.water>0){S.plants.filter(p=>p.flower&&p.watered<3).forEach(p=>{careAuto("water",p)})}if(S.autoSun&&S.sun>0){S.plants.filter(p=>p.flower&&p.sunned<3).forEach(p=>{careAuto("sun",p)})}S.lastTick=now()}
+function careAuto(type,p){if(type==="water"){S.water=clamp(S.water-2,0,999);p.watered++;p.xp+=8*S.weather?.mod?.xpMult||1}else{S.sun=clamp(S.sun-2,0,999);p.sunned++;p.xp+=10*S.weather?.mod?.xpMult||1}p.stage=stageFromXp(p.xp)}
+
+setInterval(()=>{tick(5000);render()},5000);
+setInterval(()=>{renderActions();updateWeatherUI()},500);
+setInterval(()=>{const now=Date.now();if(now-S.daily.lastClaim>86400000){S.daily.lastClaim=now;S.daily.streak++;S.coin+=100*S.daily.streak;S.gem+=S.daily.streak>=7?10:0;toast("Daily reward: "+100*S.daily.streak+"💰"+(S.daily.streak>=7?" +10💎":""));render()}},60000);
+
+tick(Math.min(now()-(S.lastTick||S.born),1000*60*60*12));
+render();
+tryWeather();
+})();
+</script>
+</body>
+</html>
